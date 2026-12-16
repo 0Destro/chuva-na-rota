@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#eef2f8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Chuva na Rota</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+body{--fundo:#eef2f8;--card:#fff;--texto:#14213d;--fraco:#64708a;--borda:#d8deea;--azul:#1d5fd6;margin:0;font-family:-apple-system,system-ui,sans-serif;background:var(--fundo);color:var(--texto)}
+body.escuro{--fundo:#0d1426;--card:#14213d;--texto:#eef2fb;--fraco:#9aa5bd;--borda:#2e374b;--azul:#3f83f8}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+button,input{font:inherit;font-size:16px;color:var(--texto);background:var(--card);border:1px solid var(--borda);border-radius:14px;min-height:48px}
+button{cursor:pointer;padding:0 16px}
+button:disabled{opacity:.6}
+#map{position:fixed;inset:0;background:var(--fundo)}
+.escuro .leaflet-tile-pane>.leaflet-layer:first-child{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}
+#inicio{position:fixed;inset:0;z-index:2000;overflow:auto;background:var(--fundo);padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom))}
+.caixa{max-width:440px;margin:0 auto}
+.topo{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:26px;margin:0}
+p{color:var(--fraco);margin:6px 0 20px}
+form{background:var(--card);border:1px solid var(--borda);border-radius:22px;padding:18px;display:grid;gap:14px}
+label{display:grid;gap:6px;font-size:13px;font-weight:600;color:var(--fraco)}
+input{width:100%;min-width:0;padding:0 14px;background:var(--fundo);-webkit-appearance:none;appearance:none}
+#gps{color:var(--azul);font-weight:600}
+#ir{background:#ffc233;border:0;color:#14213d;font-weight:700;min-height:54px}
+#aviso{text-align:center;font-size:14px;color:var(--fraco);min-height:20px;margin-top:14px}
+.barra{position:fixed;z-index:1000;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));display:flex;gap:8px;align-items:center}
+#titulo{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;background:var(--card);border:1px solid var(--borda);border-radius:14px;padding:14px;font-weight:700;font-size:14px}
+.barra button{width:48px;padding:0;flex:none}
+.painel{position:fixed;z-index:1000;left:12px;right:12px;bottom:calc(22px + env(safe-area-inset-bottom));max-width:460px;margin:0 auto;background:var(--card);border:1px solid var(--borda);border-radius:20px;padding:14px;box-shadow:0 6px 20px #0004}
+#status{font-size:13px;font-weight:600;margin-bottom:10px}
+.legenda{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;font-size:12px;color:var(--fraco);margin-bottom:12px}
+.legenda div{display:flex;align-items:center;gap:8px}
+.legenda i{width:28px;height:6px;border-radius:3px;flex:none}
+#radar{width:100%}
+.balao{width:78px;height:32px;line-height:27px;text-align:center;font-size:13px;font-weight:700;white-space:nowrap;background:var(--card);color:var(--texto);border:3px solid;border-radius:16px;box-shadow:0 2px 6px #0006;line-height:25px}
+.card{background:var(--card);border:1px solid var(--borda);border-radius:22px;padding:18px;margin-bottom:14px}
+#local{font-size:14px;color:var(--fraco);font-weight:600}
+#temp{font-size:48px;font-weight:700;margin:6px 0 2px}
+#detalhe{font-size:14px;color:var(--fraco)}
+#aqui{width:100%;margin-top:12px}
+h2{font-size:18px;margin:8px 0 10px}
+.rota{display:block;width:100%;text-align:left;margin-bottom:8px;padding:14px 16px;font-weight:600;border-left:5px solid #ffc233}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="barra">
+<button id="voltar" aria-label="Voltar">←</button>
+<div id="titulo">Chuva na Rota</div>
+<button class="tema" aria-label="Trocar tema">🌙</button>
+</div>
+<div class="painel">
+<div id="status"></div>
+<div class="legenda">
+<div><i style="background:#888"></i>Sem chuva</div>
+<div><i style="background:#3f9bff"></i>Chuva fraca</div>
+<div><i style="background:#1d5fd6"></i>Moderada</div>
+<div><i style="background:#0b2e8a"></i>Forte</div>
+<div><i style="background:repeating-linear-gradient(90deg,#3f9bff 0 5px,#888 5px 10px)"></i>Só risco (50%+)</div>
+</div>
+<button id="radar">▶ Radar animado</button>
+</div>
+<div id="inicio">
+<div class="caixa">
+<div class="topo"><h1>🌧️ Chuva na Rota</h1><button class="tema" aria-label="Trocar tema">🌙</button></div>
+<p>Veja onde vai chover antes de pegar a estrada.</p>
+<section id="agora" class="card">
+<div id="local">Clima agora</div>
+<div id="temp" hidden></div>
+<div id="detalhe" hidden></div>
+<button type="button" id="aqui">📍 Ver clima aqui</button>
+</section>
+<form id="f">
+<label>Origem<input id="de" placeholder="Cidade de saída" list="cidades" autocomplete="off" required></label>
+<button type="button" id="gps">📍 Usar minha localização</button>
+<label>Destino<input id="para" placeholder="Cidade de chegada" list="cidades" autocomplete="off" required></label>
+<label>Data e horário da saída<input id="hora" type="datetime-local"></label>
+<datalist id="cidades"></datalist>
+<button id="ir">Ver rota no mapa</button>
+</form>
+<div id="aviso"></div>
+<section id="recentes" hidden><h2>Rotas recentes</h2><div id="lista"></div></section>
+</div>
+</div>
+<script>
+const $=id=>document.getElementById(id), say=t=>{$('status').textContent=t;$('aviso').textContent=t};
+const map=L.map('map',{zoomControl:false}).setView([-20.245,-50.596],10);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
+const camada=L.layerGroup().addTo(map);
+
+async function json(url){const r=await fetch(url);if(!r.ok)throw new Error('serviço respondeu '+r.status);return r.json()}
+
+// balões: os de mais chuva têm prioridade; aproximando o mapa, aparecem os outros
+const balaoCamada=L.layerGroup().addTo(map);
+let baloes=[];
+function mostrarBaloes(){
+  balaoCamada.clearLayers();
+  const usados=[];
+  for(const b of [...baloes].sort((x,y)=>y.mm-x.mm||y.prob-x.prob)){
+    const p=map.latLngToContainerPoint(b.pos);
+    if(usados.some(u=>Math.abs(u.x-p.x)<84&&Math.abs(u.y-p.y)<44))continue;
+    usados.push(p);
+    const el=document.createElement('div');el.textContent=b.info;
+    L.marker(b.pos,{icon:L.divIcon({className:'',iconSize:[78,32],iconAnchor:[39,16],popupAnchor:[0,-16],html:`<div class="balao" style="border-color:${b.cor}">${b.icone} ${b.rotulo}</div>`})}).bindPopup(el).addTo(balaoCamada);
+  }
+}
+map.on('zoomend',mostrarBaloes);
+function estilo(mm,prob){
+  if(mm>=7.6)return['⛈️','#c0392b','Chuva forte'];
+  if(mm>=2.5)return['🌧️','#e67e22','Chuva moderada'];
+  if(mm>=0.1)return['🌦️','#2980b9','Chuva fraca'];
+  if(prob>=50)return['☁️','#7f8c8d','Pode chover'];
+  return['☀️','#27ae60','Sem chuva'];
+}
+async function previsao(pts){
+  const q=`latitude=${pts.map(p=>p.lat.toFixed(4))}&longitude=${pts.map(p=>p.lon.toFixed(4))}&hourly=precipitation,precipitation_probability&timeformat=unixtime&forecast_days=7`;
+  const d=await json('https://api.open-meteo.com/v1/forecast?'+q);
+  return Array.isArray(d)?d:[d];
+}
+async function desenhar(pts,trecho){
+  const dados=await previsao(pts);
+  let chuva=0,semDado=0;
+  dados.forEach((d,i)=>{
+    const p=pts[i], h=d.hourly, k=h.time.findIndex(t=>t>=p.quando);
+    if(k<0||h.precipitation[k]==null){semDado++;return}
+    const mm=h.precipitation[k], prob=h.precipitation_probability[k]??0;
+    const nome=estilo(mm,prob)[2];
+    if(mm<0.1&&prob<50)return;
+    chuva++;
+    const hora=new Date(p.quando*1000).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+    const azul=mm>=7.6?'#0b2e8a':mm>=2.5?'#1d5fd6':'#3f9bff';
+    const el=document.createElement('div');
+    el.textContent=`${nome} · ${mm} mm · ${prob}% · ${hora} · km ${p.km}`;
+    L.circle([p.lat,p.lon],{radius:6000,stroke:false,fillColor:azul,fillOpacity:mm<0.1?.18:.35,interactive:false}).addTo(camada);
+    const rotulo=mm<0.1?`${prob}%`:`${String(mm).replace('.',',')} mm`;
+    baloes.push({pos:[p.lat,p.lon],mm,prob,cor:azul,icone:estilo(mm,prob)[0],rotulo,info:el.textContent});
+    L.polyline(trecho(i),{color:azul,weight:9,opacity:1,dashArray:mm<0.1?'4 12':null}).bindPopup(el).addTo(camada);
+  });
+  mostrarBaloes();
+  const falta=semDado?` Atenção: ${semDado} de ${pts.length} pontos sem previsão.`:'';
+  say((chuva?`${chuva} trecho(s) em azul (tracejado = só risco). Toque para ver detalhes.`:'Nenhuma chuva prevista nos pontos com previsão.')+falta);
+}
+// sugestões enquanto digita; guarda a cidade exata de cada opção
+const achadas=new Map();
+let espera;
+for(const id of ['de','para'])$(id).oninput=()=>{
+  clearTimeout(espera);
+  const t=$(id).value.trim();
+  if(t.length<3||achadas.has(t))return;
+  espera=setTimeout(async()=>{
+    try{
+      const d=await json('https://geocoding-api.open-meteo.com/v1/search?count=8&language=pt&countryCode=BR&name='+encodeURIComponent(t));
+      if($(id).value.trim()!==t)return;
+      $('cidades').replaceChildren(...(d.results||[]).map(x=>{
+        const o=document.createElement('option');
+        o.value=x.admin1?`${x.name}, ${x.admin1}`:x.name;
+        achadas.set(o.value,x);
+        return o;
+      }));
+    }catch(e){}
+  },300);
+};
+async function cidade(nome){
+  if(achadas.has(nome.trim()))return achadas.get(nome.trim());
+  const d=await json('https://geocoding-api.open-meteo.com/v1/search?count=1&language=pt&countryCode=BR&name='+encodeURIComponent(nome.split(',')[0].trim()));
+  if(!d.results)throw new Error('cidade não encontrada: '+nome);
+  return d.results[0];
+}
+$('f').onsubmit=async e=>{
+  e.preventDefault();$('ir').disabled=true;say('Calculando...');camada.clearLayers();baloes=[];mostrarBaloes();
+  try{
+    const a=await cidade($('de').value), b=await cidade($('para').value);
+    const r=await json(`https://router.project-osrm.org/route/v1/driving/${a.longitude},${a.latitude};${b.longitude},${b.latitude}?overview=full&geometries=geojson`);
+    const rota=r.routes[0], c=rota.geometry.coordinates;
+    const linha=L.polyline(c.map(x=>[x[1],x[0]]),{color:'#888',weight:6}).addTo(camada);
+    map.fitBounds(linha.getBounds(),{paddingTopLeft:[45,90],paddingBottomRight:[45,210]});
+    $('titulo').textContent=`${a.name} → ${b.name}`;
+    const saida=$('hora').value?new Date($('hora').value).getTime()/1000:Date.now()/1000;
+    const acum=[0];
+    for(let i=1;i<c.length;i++)acum.push(acum[i-1]+map.distance([c[i-1][1],c[i-1][0]],[c[i][1],c[i][0]]));
+    const total=acum.at(-1), n=Math.min(50,Math.max(3,Math.ceil(total/10000)+1));
+    const pts=[];
+    for(let j=0;j<n;j++){
+      const f=j/(n-1), i=Math.max(0,acum.findIndex(v=>v>=total*f));
+      pts.push({lat:c[i][1],lon:c[i][0],quando:saida+rota.duration*f,km:Math.round(total*f/1000)});
+    }
+    // cada ponto pinta até a metade do caminho para os vizinhos
+    const trecho=j=>{
+      const ini=total*(j-.5)/(n-1), fim=total*(j+.5)/(n-1);
+      const a0=Math.max(0,acum.findLastIndex(v=>v<=ini)), a1=acum.findIndex(v=>v>=fim);
+      return c.slice(a0,a1<0?c.length:a1+1).map(x=>[x[1],x[0]]);
+    };
+    await desenhar(pts,trecho);
+    salvarRota(a,b);
+    $('inicio').hidden=true;
+  }catch(err){say('Erro: '+err.message)}
+  $('ir').disabled=false;
+};
+let radar,relogio,ocupado=false;
+$('radar').onclick=async()=>{
+  if(ocupado)return;
+  if(radar){clearInterval(relogio);radar.remove();radar=null;say('Radar desligado.');return}
+  ocupado=true;
+  try{
+    const d=await json('https://api.rainviewer.com/public/weather-maps.json');
+    const quadros=d.radar.past;
+    const camadas=quadros.map(q=>L.tileLayer(d.host+q.path+'/256/{z}/{x}/{y}/2/1_1.png',{maxNativeZoom:7,opacity:0,attribution:'<a href="https://www.rainviewer.com/">RainViewer</a>'}));
+    radar=L.layerGroup(camadas).addTo(map);
+    let n=camadas.length-1;
+    const mostrar=()=>{
+      camadas[n].setOpacity(0);
+      n=(n+1)%camadas.length;
+      camadas[n].setOpacity(.7);
+      say('Radar (chuva que já caiu): '+new Date(quadros[n].time*1000).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}));
+    };
+    mostrar();
+    relogio=setInterval(mostrar,700);
+  }catch(err){say('Erro no radar: '+err.message)}
+  ocupado=false;
+};
+
+// clima de agora
+async function climaAgora(lat,lon,nome){
+  try{
+    const d=await json(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,wind_speed_10m,precipitation&hourly=precipitation_probability&forecast_hours=1&timezone=auto`);
+    $('local').textContent=`Agora em ${nome}`;
+    $('temp').textContent=`${Math.round(d.current.temperature_2m)}°C`;
+    const chance=d.hourly.precipitation_probability[0];
+    $('detalhe').textContent=`${d.current.precipitation>0?'Chovendo':'Sem chuva no momento'} · 💧 ${chance??'?'}% · 💨 ${Math.round(d.current.wind_speed_10m)} km/h`;
+    $('temp').hidden=$('detalhe').hidden=false;
+  }catch(e){$('local').textContent='Não consegui ver o clima agora.'}
+}
+$('aqui').onclick=()=>{
+  if(!navigator.geolocation){$('local').textContent='Este navegador não informa a localização.';return}
+  $('local').textContent='Buscando sua localização...';
+  navigator.geolocation.getCurrentPosition(p=>climaAgora(p.coords.latitude,p.coords.longitude,'sua localização'),
+    ()=>{$('local').textContent='Libere a permissão de localização.'},{timeout:15000});
+};
+// rotas recentes (só neste aparelho; não guarda a localização do GPS)
+let rotas=[];
+try{rotas=JSON.parse(localStorage.getItem('rotas'))||[]}catch(e){}
+function salvarRota(a,b){
+  if(a.name==='Minha localização'||b.name==='Minha localização')return;
+  const enxuta=x=>({name:x.name,admin1:x.admin1,latitude:x.latitude,longitude:x.longitude});
+  rotas=[{a:enxuta(a),b:enxuta(b)},...rotas.filter(r=>r.a.latitude!==a.latitude||r.b.latitude!==b.latitude)].slice(0,3);
+  try{localStorage.setItem('rotas',JSON.stringify(rotas))}catch(e){}
+  mostrarRotas();
+}
+function mostrarRotas(){
+  $('recentes').hidden=!rotas.length;
+  $('lista').replaceChildren(...rotas.map(r=>{
+    const bt=document.createElement('button');
+    bt.className='rota';bt.textContent=`${r.a.name} → ${r.b.name}`;
+    bt.onclick=()=>{
+      for(const [id,x] of [['de',r.a],['para',r.b]]){
+        const rotulo=x.admin1?`${x.name}, ${x.admin1}`:x.name;
+        achadas.set(rotulo,x);$(id).value=rotulo;
+      }
+      const d=new Date();
+      $('hora').value=new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
+      $('f').requestSubmit();
+    };
+    return bt;
+  }));
+}
+mostrarRotas();
+if(rotas[0])climaAgora(rotas[0].a.latitude,rotas[0].a.longitude,rotas[0].a.name);
+
+// voltar para a tela inicial
+$('voltar').onclick=()=>{
+  if(radar)$('radar').onclick();
+  $('inicio').hidden=false;say('');
+};
+// localização atual como origem
+$('gps').onclick=()=>{
+  if(!navigator.geolocation){say('Este navegador não informa a localização.');return}
+  say('Buscando sua localização...');
+  navigator.geolocation.getCurrentPosition(p=>{
+    achadas.set('Minha localização',{name:'Minha localização',latitude:p.coords.latitude,longitude:p.coords.longitude});
+    $('de').value='Minha localização';say('');
+  },()=>say('Não consegui a localização. Libere a permissão ou digite a cidade.'),{enableHighAccuracy:true,timeout:15000});
+};
+// tema claro/escuro, lembrado neste aparelho
+function tema(escuro){
+  document.body.classList.toggle('escuro',escuro);
+  for(const b of document.querySelectorAll('.tema'))b.textContent=escuro?'☀️':'🌙';
+  document.querySelector('meta[name=theme-color]').content=escuro?'#10141f':'#eef2f8';
+}
+let escuro=window.matchMedia('(prefers-color-scheme: dark)').matches;
+try{const salvo=localStorage.getItem('tema');if(salvo)escuro=salvo==='escuro'}catch(e){}
+tema(escuro);
+for(const b of document.querySelectorAll('.tema'))b.onclick=()=>{
+  escuro=!escuro;tema(escuro);
+  try{localStorage.setItem('tema',escuro?'escuro':'claro')}catch(e){}
+};
+// saída padrão: agora
+const agora=new Date();
+$('hora').value=new Date(agora-agora.getTimezoneOffset()*60000).toISOString().slice(0,16);
+</script>
+</body>
+</html>
