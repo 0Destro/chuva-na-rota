@@ -16,18 +16,19 @@ input,button{font-size:16px;padding:8px;border-radius:8px;border:1px solid #bbb;
 input{flex:1;min-width:120px}
 #map{flex:1}
 #status{padding:4px 8px;font-size:13px}
-.pin{font-size:20px;width:34px;height:34px;border-radius:50%;background:#fff;border:3px solid;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 5px #0006}
+.balao{position:relative;box-sizing:border-box;width:78px;height:32px;line-height:27px;text-align:center;font-size:13px;font-weight:600;white-space:nowrap;background:#fff;color:#111;border:2px solid;border-radius:16px;box-shadow:0 2px 5px #0006}
 </style>
 </head>
 <body>
 <form id="f">
-<input id="de" placeholder="Saída (ex: Urânia)" required>
-<input id="para" placeholder="Destino (ex: Jales)" required>
+<input id="de" placeholder="Saída" list="cidades" autocomplete="off" required>
+<input id="para" placeholder="Destino" list="cidades" autocomplete="off" required>
 <input id="hora" type="datetime-local">
 <button>Ver rota</button>
+<datalist id="cidades"></datalist>
 </form>
 <div id="bar">
-<button id="radar">Radar</button>
+<button id="radar">▶ Radar animado</button>
 </div>
 <div id="status">Digite a rota da viagem.</div>
 <div id="map"></div>
@@ -39,10 +40,21 @@ const camada=L.layerGroup().addTo(map);
 
 async function json(url){const r=await fetch(url);if(!r.ok)throw new Error('serviço respondeu '+r.status);return r.json()}
 
-function pin(latlng,icone,cor,texto,grupo){
-  const el=document.createElement('div');el.textContent=texto;
-  L.marker(latlng,{icon:L.divIcon({className:'',iconSize:[34,34],html:`<div class="pin" style="border-color:${cor}">${icone}</div>`})}).bindPopup(el).addTo(grupo);
+// balões: os de mais chuva têm prioridade; aproximando o mapa, aparecem os outros
+const balaoCamada=L.layerGroup().addTo(map);
+let baloes=[];
+function mostrarBaloes(){
+  balaoCamada.clearLayers();
+  const usados=[];
+  for(const b of [...baloes].sort((x,y)=>y.mm-x.mm||y.prob-x.prob)){
+    const p=map.latLngToContainerPoint(b.pos);
+    if(usados.some(u=>Math.abs(u.x-p.x)<84&&Math.abs(u.y-p.y)<44))continue;
+    usados.push(p);
+    const el=document.createElement('div');el.textContent=b.info;
+    L.marker(b.pos,{icon:L.divIcon({className:'',iconSize:[78,32],iconAnchor:[39,16],popupAnchor:[0,-16],html:`<div class="balao" style="border-color:${b.cor}">${b.icone} ${b.rotulo}</div>`})}).bindPopup(el).addTo(balaoCamada);
+  }
 }
+map.on('zoomend',mostrarBaloes);
 function estilo(mm,prob){
   if(mm>=7.6)return['⛈️','#c0392b','Chuva forte'];
   if(mm>=2.5)return['🌧️','#e67e22','Chuva moderada'];
@@ -69,18 +81,43 @@ async function desenhar(pts,trecho){
     const azul=mm>=7.6?'#0b2e8a':mm>=2.5?'#1d5fd6':'#3f9bff';
     const el=document.createElement('div');
     el.textContent=`${nome} · ${mm} mm · ${prob}% · ${hora} · km ${p.km}`;
+    L.circle([p.lat,p.lon],{radius:6000,stroke:false,fillColor:azul,fillOpacity:mm<0.1?.18:.35,interactive:false}).addTo(camada);
+    const rotulo=mm<0.1?`${prob}%`:`${String(mm).replace('.',',')} mm`;
+    baloes.push({pos:[p.lat,p.lon],mm,prob,cor:azul,icone:estilo(mm,prob)[0],rotulo,info:el.textContent});
     L.polyline(trecho(i),{color:azul,weight:9,opacity:1,dashArray:mm<0.1?'4 12':null}).bindPopup(el).addTo(camada);
   });
+  mostrarBaloes();
   const falta=semDado?` Atenção: ${semDado} de ${pts.length} pontos sem previsão.`:'';
   say((chuva?`${chuva} trecho(s) em azul (tracejado = só risco). Toque para ver detalhes.`:'Nenhuma chuva prevista nos pontos com previsão.')+falta);
 }
+// sugestões enquanto digita; guarda a cidade exata de cada opção
+const achadas=new Map();
+let espera;
+for(const id of ['de','para'])$(id).oninput=()=>{
+  clearTimeout(espera);
+  const t=$(id).value.trim();
+  if(t.length<3||achadas.has(t))return;
+  espera=setTimeout(async()=>{
+    try{
+      const d=await json('https://geocoding-api.open-meteo.com/v1/search?count=8&language=pt&countryCode=BR&name='+encodeURIComponent(t));
+      if($(id).value.trim()!==t)return;
+      $('cidades').replaceChildren(...(d.results||[]).map(x=>{
+        const o=document.createElement('option');
+        o.value=x.admin1?`${x.name}, ${x.admin1}`:x.name;
+        achadas.set(o.value,x);
+        return o;
+      }));
+    }catch(e){}
+  },300);
+};
 async function cidade(nome){
+  if(achadas.has(nome.trim()))return achadas.get(nome.trim());
   const d=await json('https://geocoding-api.open-meteo.com/v1/search?count=1&language=pt&countryCode=BR&name='+encodeURIComponent(nome.split(',')[0].trim()));
   if(!d.results)throw new Error('cidade não encontrada: '+nome);
   return d.results[0];
 }
 $('f').onsubmit=async e=>{
-  e.preventDefault();say('Calculando...');camada.clearLayers();
+  e.preventDefault();say('Calculando...');camada.clearLayers();baloes=[];mostrarBaloes();
   try{
     const a=await cidade($('de').value), b=await cidade($('para').value);
     const r=await json(`https://router.project-osrm.org/route/v1/driving/${a.longitude},${a.latitude};${b.longitude},${b.latitude}?overview=full&geometries=geojson`);
@@ -105,15 +142,27 @@ $('f').onsubmit=async e=>{
     await desenhar(pts,trecho);
   }catch(err){say('Erro: '+err.message)}
 };
-let radar;
+let radar,relogio,ocupado=false;
 $('radar').onclick=async()=>{
-  if(radar){radar.remove();radar=null;return}
+  if(ocupado)return;
+  if(radar){clearInterval(relogio);radar.remove();radar=null;say('Radar desligado.');return}
+  ocupado=true;
   try{
     const d=await json('https://api.rainviewer.com/public/weather-maps.json');
-    const q=d.radar.past.at(-1);
-    radar=L.tileLayer(d.host+q.path+'/256/{z}/{x}/{y}/2/1_1.png',{maxNativeZoom:7,opacity:.6,attribution:'<a href="https://www.rainviewer.com/">RainViewer</a>'}).addTo(map);
-    say('Radar ligado.');
+    const quadros=d.radar.past;
+    const camadas=quadros.map(q=>L.tileLayer(d.host+q.path+'/256/{z}/{x}/{y}/2/1_1.png',{maxNativeZoom:7,opacity:0,attribution:'<a href="https://www.rainviewer.com/">RainViewer</a>'}));
+    radar=L.layerGroup(camadas).addTo(map);
+    let n=camadas.length-1;
+    const mostrar=()=>{
+      camadas[n].setOpacity(0);
+      n=(n+1)%camadas.length;
+      camadas[n].setOpacity(.7);
+      say('Radar (chuva que já caiu): '+new Date(quadros[n].time*1000).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}));
+    };
+    mostrar();
+    relogio=setInterval(mostrar,700);
   }catch(err){say('Erro no radar: '+err.message)}
+  ocupado=false;
 };
 </script>
 </body>
