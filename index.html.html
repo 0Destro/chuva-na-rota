@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chuva na Rota</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+html,body{margin:0;height:100%;font-family:system-ui,sans-serif}
+body{display:flex;flex-direction:column}
+form,#bar{display:flex;gap:6px;padding:6px;flex-wrap:wrap}
+input,button{font-size:16px;padding:8px;border-radius:8px;border:1px solid #bbb;background:#fff;color:#111}
+input{flex:1;min-width:120px}
+#map{flex:1}
+#status{padding:4px 8px;font-size:13px}
+.pin{font-size:20px;width:34px;height:34px;border-radius:50%;background:#fff;border:3px solid;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 5px #0006}
+</style>
+</head>
+<body>
+<form id="f">
+<input id="de" placeholder="Saída (ex: Urânia)" required>
+<input id="para" placeholder="Destino (ex: Jales)" required>
+<input id="hora" type="datetime-local">
+<button>Ver rota</button>
+</form>
+<div id="bar">
+<button id="radar">Radar</button>
+</div>
+<div id="status">Digite a rota da viagem.</div>
+<div id="map"></div>
+<script>
+const $=id=>document.getElementById(id), say=t=>$('status').textContent=t;
+const map=L.map('map').setView([-20.245,-50.596],10);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
+const camada=L.layerGroup().addTo(map);
+
+async function json(url){const r=await fetch(url);if(!r.ok)throw new Error('serviço respondeu '+r.status);return r.json()}
+
+function pin(latlng,icone,cor,texto,grupo){
+  const el=document.createElement('div');el.textContent=texto;
+  L.marker(latlng,{icon:L.divIcon({className:'',iconSize:[34,34],html:`<div class="pin" style="border-color:${cor}">${icone}</div>`})}).bindPopup(el).addTo(grupo);
+}
+function estilo(mm,prob){
+  if(mm>=7.6)return['⛈️','#c0392b','Chuva forte'];
+  if(mm>=2.5)return['🌧️','#e67e22','Chuva moderada'];
+  if(mm>=0.1)return['🌦️','#2980b9','Chuva fraca'];
+  if(prob>=50)return['☁️','#7f8c8d','Pode chover'];
+  return['☀️','#27ae60','Sem chuva'];
+}
+async function previsao(pts){
+  const q=`latitude=${pts.map(p=>p.lat.toFixed(4))}&longitude=${pts.map(p=>p.lon.toFixed(4))}&hourly=precipitation,precipitation_probability&timeformat=unixtime&forecast_days=7`;
+  const d=await json('https://api.open-meteo.com/v1/forecast?'+q);
+  return Array.isArray(d)?d:[d];
+}
+async function desenhar(pts,trecho){
+  const dados=await previsao(pts);
+  let chuva=0,semDado=0;
+  dados.forEach((d,i)=>{
+    const p=pts[i], h=d.hourly, k=h.time.findIndex(t=>t>=p.quando);
+    if(k<0||h.precipitation[k]==null){semDado++;return}
+    const mm=h.precipitation[k], prob=h.precipitation_probability[k]??0;
+    const nome=estilo(mm,prob)[2];
+    if(mm<0.1&&prob<50)return;
+    chuva++;
+    const hora=new Date(p.quando*1000).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+    const azul=mm>=7.6?'#0b2e8a':mm>=2.5?'#1d5fd6':'#3f9bff';
+    const el=document.createElement('div');
+    el.textContent=`${nome} · ${mm} mm · ${prob}% · ${hora} · km ${p.km}`;
+    L.polyline(trecho(i),{color:azul,weight:9,opacity:1,dashArray:mm<0.1?'4 12':null}).bindPopup(el).addTo(camada);
+  });
+  const falta=semDado?` Atenção: ${semDado} de ${pts.length} pontos sem previsão.`:'';
+  say((chuva?`${chuva} trecho(s) em azul (tracejado = só risco). Toque para ver detalhes.`:'Nenhuma chuva prevista nos pontos com previsão.')+falta);
+}
+async function cidade(nome){
+  const d=await json('https://geocoding-api.open-meteo.com/v1/search?count=1&language=pt&countryCode=BR&name='+encodeURIComponent(nome.split(',')[0].trim()));
+  if(!d.results)throw new Error('cidade não encontrada: '+nome);
+  return d.results[0];
+}
+$('f').onsubmit=async e=>{
+  e.preventDefault();say('Calculando...');camada.clearLayers();
+  try{
+    const a=await cidade($('de').value), b=await cidade($('para').value);
+    const r=await json(`https://router.project-osrm.org/route/v1/driving/${a.longitude},${a.latitude};${b.longitude},${b.latitude}?overview=full&geometries=geojson`);
+    const rota=r.routes[0], c=rota.geometry.coordinates;
+    const linha=L.polyline(c.map(x=>[x[1],x[0]]),{color:'#888',weight:6}).addTo(camada);
+    map.fitBounds(linha.getBounds(),{padding:[20,20]});
+    const saida=$('hora').value?new Date($('hora').value).getTime()/1000:Date.now()/1000;
+    const acum=[0];
+    for(let i=1;i<c.length;i++)acum.push(acum[i-1]+map.distance([c[i-1][1],c[i-1][0]],[c[i][1],c[i][0]]));
+    const total=acum.at(-1), n=Math.min(50,Math.max(3,Math.ceil(total/10000)+1));
+    const pts=[];
+    for(let j=0;j<n;j++){
+      const f=j/(n-1), i=Math.max(0,acum.findIndex(v=>v>=total*f));
+      pts.push({lat:c[i][1],lon:c[i][0],quando:saida+rota.duration*f,km:Math.round(total*f/1000)});
+    }
+    // cada ponto pinta até a metade do caminho para os vizinhos
+    const trecho=j=>{
+      const ini=total*(j-.5)/(n-1), fim=total*(j+.5)/(n-1);
+      const a0=Math.max(0,acum.findLastIndex(v=>v<=ini)), a1=acum.findIndex(v=>v>=fim);
+      return c.slice(a0,a1<0?c.length:a1+1).map(x=>[x[1],x[0]]);
+    };
+    await desenhar(pts,trecho);
+  }catch(err){say('Erro: '+err.message)}
+};
+let radar;
+$('radar').onclick=async()=>{
+  if(radar){radar.remove();radar=null;return}
+  try{
+    const d=await json('https://api.rainviewer.com/public/weather-maps.json');
+    const q=d.radar.past.at(-1);
+    radar=L.tileLayer(d.host+q.path+'/256/{z}/{x}/{y}/2/1_1.png',{maxNativeZoom:7,opacity:.6,attribution:'<a href="https://www.rainviewer.com/">RainViewer</a>'}).addTo(map);
+    say('Radar ligado.');
+  }catch(err){say('Erro no radar: '+err.message)}
+};
+</script>
+</body>
+</html>
