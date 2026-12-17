@@ -4,11 +4,21 @@ Mostra no mapa em quais trechos de uma viagem de moto há previsão de chuva, co
 
 **Acesse:** https://0destro.github.io/chuva-na-rota/
 
+## Funcionalidades
+
+- Clima de agora na sua localização
+- Sugestão de cidades enquanto você digita
+- Uso da localização atual como origem
+- Rotas recentes, salvas só no seu aparelho
+- Balões no mapa com o volume ou a chance de chuva
+- Radar animado com a chuva das últimas horas
+- Tema claro e escuro
+
 ## Como usar
 
-1. Informe a cidade de saída e a de destino.
-2. Escolha o dia e o horário da saída (se deixar em branco, usa o horário atual).
-3. Toque em **Ver rota**.
+1. Informe a origem (ou use sua localização) e o destino.
+2. Escolha a data e o horário da saída.
+3. Toque em **Ver rota no mapa**.
 
 ## Legenda
 
@@ -20,11 +30,15 @@ Mostra no mapa em quais trechos de uma viagem de moto há previsão de chuva, co
 | Azul escuro | Chuva forte |
 | Azul tracejado | 50% ou mais de chance, sem volume relevante |
 
-Toque em um trecho azul para ver volume, probabilidade, horário e km. O botão **Radar** mostra a chuva recente.
+Toque em um trecho ou balão para ver volume, probabilidade, horário e km. Aproxime o mapa para ver mais balões.
 
 ## Instalar no iPhone
 
 Abra o link no Safari e toque em **Compartilhar → Adicionar à Tela de Início**.
+
+## Instalar no Android
+
+Abra o link no Chrome, toque nos **três pontinhos (⋮)** e depois em **Adicionar à tela inicial** (ou **Instalar app**).
 
 ## Tecnologias
 
