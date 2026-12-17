@@ -48,14 +48,85 @@ input{width:100%;min-width:0;padding:0 14px;background:var(--fundo);-webkit-appe
 #aqui{width:100%;margin-top:12px}
 h2{font-size:18px;margin:8px 0 10px}
 .rota{display:block;width:100%;text-align:left;margin-bottom:8px;padding:14px 16px;font-weight:600;border-left:5px solid #ffc233}
+.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ic.grande{width:30px;height:30px;color:var(--ciano)}
+.ic.mini{width:13px;height:13px}
+.ic.acao{color:var(--ciano)}
+body{--ciano:#0369a1}
+body.escuro{--fundo:#0a1122;--card:#152038;--borda:#2a3a5c;--fraco:#a7b4cc;--ciano:#38bdf8}
+#inicio{background-color:var(--fundo);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='390' height='300' fill='none' stroke='%234ea8de' stroke-opacity='.09'%3E%3Cpath d='M-10 70C60 60 90 100 160 95S260 130 400 120M-10 82C60 72 90 112 160 107S260 142 400 132' stroke-opacity='.16' stroke-width='1.5'/%3E%3Cpath d='M200 0l15 60 45 45 10 70 60 50M300 0l-20 55 25 60 70 30M120 0l30 50-10 45 35 55-15 80M230 20l90 15 70-20M215 60l80 10 95 25M260 105l-70 40-80 5M270 175l110-15M180 150l60 50 90 5M340 60l-10 90 20 100M150 40l80-5M0 160l70-20 60 30M30 0l20 65-30 70M250 0l5 40 40 60-5 90'/%3E%3C/svg%3E"),radial-gradient(circle at 0 0,#1d5fd633,transparent 45%),radial-gradient(ellipse at 50% 35%,transparent 45%,#0004);background-repeat:no-repeat;background-position:top center,top left,center;background-size:max(100%,390px) auto,100% 100%,100% 100%}
+.marca{display:flex;align-items:center;gap:10px;min-width:0}
+.logo{width:58px;height:56px;flex:none}
+h1{font-size:clamp(21px,6.5vw,27px);letter-spacing:-.4px}
+.tema{display:grid;place-items:center;width:48px;flex:none;padding:0;color:var(--ciano)}
+.barra button{display:grid;place-items:center}
+.card,form{border-radius:24px;box-shadow:0 8px 24px #0002}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ciano);outline-offset:2px}
+#aqui{flex-direction:column;gap:4px;padding:14px;background:var(--fundo)}
+#aqui small{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--fraco)}
+.trajeto{position:relative;display:grid;gap:14px;padding-left:24px}
+.trajeto::before{content:'';position:absolute;left:5px;top:14px;bottom:62px;border-left:2px dashed var(--ciano)}
+.rotulo{position:relative}
+.rotulo::before{content:'';position:absolute;left:-24px;top:50%;width:12px;height:12px;margin-top:-6px;border:2px solid var(--ciano);border-radius:50%;background:var(--card)}
+.trajeto label{min-width:0}
+.rotulo{justify-self:start}
+.campo{position:relative;display:block;color:var(--fraco)}
+.campo>.ic{position:absolute;left:14px;top:14px;pointer-events:none}
+.campo>.ic.fim{left:auto;right:14px}
+.campo input{padding-left:44px;color:var(--texto)}
+.data input{padding-right:40px;font-weight:700;text-align:left}
+.data input::-webkit-calendar-picker-indicator{position:absolute;right:0;top:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.data input::-webkit-date-and-time-value{text-align:left}
+#gps{background:#dbeafe;border-color:#93c5fd;color:#0c4a6e}
+.escuro #gps{background:#163567;border-color:#2b5aa0;color:#e0f2fe}
+.escuro #gps .ic{color:#38bdf8}
+#ir{background:#f59e0b;color:#111a2e;font-weight:800}
+h1 span{color:var(--ciano)}
+.caixa .topo+p{font-size:15px;margin:10px 0 22px}
+.card,form{background:color-mix(in srgb,var(--card) 82%,transparent);border-color:color-mix(in srgb,var(--ciano) 22%,var(--borda));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.tema{background:color-mix(in srgb,var(--card) 82%,transparent)}
+form h2{margin:0;font-size:15px;color:var(--fraco)}
+#local{font-size:15px}
+#aqui{background:color-mix(in srgb,var(--fraco) 12%,transparent);min-height:64px}
+.linha{display:flex;align-items:center;gap:8px}
+.linha .ic{width:22px;height:22px;color:var(--ciano)}
+#aqui small{font-size:14px}
+#aqui small .ic{fill:currentColor}
+input{background:color-mix(in srgb,var(--fundo) 75%,transparent)}
+.trajeto{padding-left:29px}
+.trajeto::before{left:7.5px;top:14px;bottom:62px}
+.rotulo::before{left:-29px;width:17px;height:17px;margin-top:-8.5px;background:radial-gradient(circle,var(--ciano) 0 3.5px,var(--card) 4.5px);box-shadow:0 0 8px color-mix(in srgb,var(--ciano) 60%,transparent)}
+.campo>.ic{color:var(--ciano)}
+.data{height:50px;border:1px solid var(--borda);border-radius:14px;background:color-mix(in srgb,var(--fundo) 75%,transparent)}
+.data:focus-within{outline:2px solid var(--ciano)}
+.data>.ic{top:14px}
+#quando{position:absolute;left:44px;right:40px;top:13px;font-size:16px;font-weight:600;color:var(--texto);white-space:nowrap;overflow:hidden}
+.data input{position:absolute;inset:0;height:100%;opacity:0;padding:0}
+#ir{background:linear-gradient(100deg,#ffbe0b,#ff9a00);box-shadow:0 6px 18px #f59e0b55}
+body:not(.escuro) #inicio{background-blend-mode:normal,normal,soft-light}
+/* tela do mapa */
+#titulo,.barra button,.painel{background:color-mix(in srgb,var(--card) 88%,transparent);border-color:color-mix(in srgb,var(--ciano) 22%,var(--borda));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.barra button{color:var(--ciano)}
+#titulo{border-radius:16px;font-size:15px}
+.painel{border-radius:24px;padding:18px;box-shadow:0 8px 24px #0004}
+#status{font-size:14px}
+.legenda{font-size:13px}
+#radar{background:#dbeafe;border-color:#93c5fd;color:#0c4a6e;font-weight:700}
+.escuro #radar{background:#163567;border-color:#2b5aa0;color:#e0f2fe}
+.escuro #radar .ic{color:#38bdf8}
+.balao{display:flex;align-items:center;justify-content:center;gap:4px;background:var(--card);line-height:1}
+.balao .ic{width:16px;height:16px;color:var(--ciano)}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--card);color:var(--texto)}
 </style>
 </head>
 <body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none"><symbol id="i-nuvem" viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.500 1.500 3.800 3.800 0 0 1-.5 7.500z"/></symbol><symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol><symbol id="i-lua" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol><symbol id="i-alvo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol><symbol id="i-lupa" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol><symbol id="i-nav" viewBox="0 0 24 24"><path d="M3 11 21 3l-8 18-2.5-7.5z"/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></symbol><symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 11h18"/></symbol><symbol id="i-baixo" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-diag" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol><symbol id="i-voltar" viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.500 19 12 7 19.500z"/></symbol><symbol id="i-gota" viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11z"/></symbol><symbol id="i-vento" viewBox="0 0 24 24"><path d="M3 9h10a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h6"/></symbol></svg>
 <div id="map"></div>
 <div class="barra">
-<button id="voltar" aria-label="Voltar">←</button>
+<button id="voltar" aria-label="Voltar"><svg class="ic " aria-hidden="true"><use href="#i-voltar"/></svg></button>
 <div id="titulo">Chuva na Rota</div>
-<button class="tema" aria-label="Trocar tema">🌙</button>
+<button class="tema" aria-label="Trocar tema"><svg class="ic " aria-hidden="true"><use href="#i-lua"/></svg></button>
 </div>
 <div class="painel">
 <div id="status"></div>
@@ -66,25 +137,37 @@ h2{font-size:18px;margin:8px 0 10px}
 <div><i style="background:#0b2e8a"></i>Forte</div>
 <div><i style="background:repeating-linear-gradient(90deg,#3f9bff 0 5px,#888 5px 10px)"></i>Só risco (50%+)</div>
 </div>
-<button id="radar">▶ Radar animado</button>
+<button id="radar"><svg class="ic " aria-hidden="true"><use href="#i-play"/></svg> Radar animado</button>
 </div>
 <div id="inicio">
 <div class="caixa">
-<div class="topo"><h1>🌧️ Chuva na Rota</h1><button class="tema" aria-label="Trocar tema">🌙</button></div>
+<div class="topo"><div class="marca"><svg class="logo" viewBox="205 848 440 420" aria-hidden="true"><defs><linearGradient id="lg-borda" gradientUnits="userSpaceOnUse" x1="0" y1="860" x2="0" y2="1250"><stop stop-color="#8ff0ff"/><stop offset="1" stop-color="#3b8fe0"/></linearGradient>
+<linearGradient id="lg-nuvem" gradientUnits="userSpaceOnUse" x1="0" y1="860" x2="0" y2="1110"><stop stop-color="#2f7fa6"/><stop offset="1" stop-color="#1d3f6b"/></linearGradient></defs>
+<g fill="none" stroke="url(#lg-borda)" stroke-linecap="round" stroke-linejoin="round">
+<path d="M425 1105H272C242 1103 224 1079 224 1049C224 1017 254 993 292 993C287 950 316 919 353 919C361 919 368 920 374 923C385 886 420 864 460 864C507 864 545 901 548 959Q556 964 566 961C601 961 629 993 629 1035C629 1062 616 1083 594 1097" stroke-width="18" fill="url(#lg-nuvem)"/>
+<path d="M308 1250C385 1222 460 1183 456 1128C452 1082 388 1066 393 1030C398 994 455 972 514 968C485 985 462 1002 466 1022C472 1055 548 1062 578 1108C608 1154 588 1208 548 1250Z" fill="#14294a" stroke="none"/>
+<path d="M425 1105C380 1065 388 1040 393 1030C398 994 455 972 514 968" stroke="#132746" stroke-width="40"/>
+<path d="M308 1250C385 1222 460 1183 456 1128C452 1082 388 1066 393 1030C398 994 455 972 514 968" stroke-width="17"/>
+<path d="M548 1250C588 1208 608 1154 578 1108C548 1062 472 1055 466 1022C462 1002 485 985 514 968" stroke-width="17"/>
+<path d="M440 1250C490 1215 532 1175 517 1125C503 1077 428 1060 430 1030C432 1008 462 988 495 975" stroke="#bff3ff" stroke-width="9" stroke-dasharray="48 30"/>
+</g><path d="M268 1132c2 14 10 24 8 34a16 16 0 0 1-32-4c0-10 12-20 24-30z" fill="#5fd4f5"/><path d="M361 1136c2 14 10 24 8 34a16 16 0 0 1-32-4c0-10 12-20 24-30z" fill="#5fd4f5"/><path d="M299 1175c2 14 10 24 8 34a16 16 0 0 1-32-4c0-10 12-20 24-30z" fill="#5fd4f5"/></svg><h1>Chuva <span>na Rota</span></h1></div><button class="tema" aria-label="Trocar tema"><svg class="ic " aria-hidden="true"><use href="#i-lua"/></svg></button></div>
 <p>Veja onde vai chover antes de pegar a estrada.</p>
 <section id="agora" class="card">
 <div id="local">Clima agora</div>
 <div id="temp" hidden></div>
 <div id="detalhe" hidden></div>
-<button type="button" id="aqui">📍 Ver clima aqui</button>
+<button type="button" id="aqui"><span class="linha"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg><strong>Ver clima aqui</strong></span><small><svg class="ic mini" aria-hidden="true"><use href="#i-nav"/></svg>Sua localização</small></button>
 </section>
 <form id="f">
-<label>Origem<input id="de" placeholder="Cidade de saída" list="cidades" autocomplete="off" required></label>
-<button type="button" id="gps">📍 Usar minha localização</button>
-<label>Destino<input id="para" placeholder="Cidade de chegada" list="cidades" autocomplete="off" required></label>
-<label>Data e horário da saída<input id="hora" type="datetime-local"></label>
+<h2>Planejar Rota</h2>
+<div class="trajeto">
+<label><span class="rotulo">Origem</span><span class="campo"><svg class="ic " aria-hidden="true"><use href="#i-lupa"/></svg><input id="de" placeholder="Cidade de saída" list="cidades" autocomplete="off" required></span></label>
+<button type="button" id="gps"><svg class="ic acao" aria-hidden="true"><use href="#i-nav"/></svg> Usar minha localização</button>
+<label><span class="rotulo">Destino</span><span class="campo"><svg class="ic " aria-hidden="true"><use href="#i-pin"/></svg><input id="para" placeholder="Cidade de chegada" list="cidades" autocomplete="off" required></span></label>
+</div>
+<label>Data e horário da saída<span class="campo data"><svg class="ic " aria-hidden="true"><use href="#i-cal"/></svg><span id="quando" aria-hidden="true"></span><input id="hora" type="datetime-local" aria-label="Data e horário da saída"><svg class="ic fim" aria-hidden="true"><use href="#i-baixo"/></svg></span></label>
 <datalist id="cidades"></datalist>
-<button id="ir">Ver rota no mapa</button>
+<button id="ir"><svg class="ic " aria-hidden="true"><use href="#i-nav"/></svg> Ver rota no mapa</button>
 </form>
 <div id="aviso"></div>
 <section id="recentes" hidden><h2>Rotas recentes</h2><div id="lista"></div></section>
@@ -109,7 +192,7 @@ function mostrarBaloes(){
     if(usados.some(u=>Math.abs(u.x-p.x)<84&&Math.abs(u.y-p.y)<44))continue;
     usados.push(p);
     const el=document.createElement('div');el.textContent=b.info;
-    L.marker(b.pos,{icon:L.divIcon({className:'',iconSize:[78,32],iconAnchor:[39,16],popupAnchor:[0,-16],html:`<div class="balao" style="border-color:${b.cor}">${b.icone} ${b.rotulo}</div>`})}).bindPopup(el).addTo(balaoCamada);
+    L.marker(b.pos,{icon:L.divIcon({className:'',iconSize:[78,32],iconAnchor:[39,16],popupAnchor:[0,-16],html:`<div class="balao" style="border-color:${b.cor}"><svg class="ic" aria-hidden="true"><use href="#i-${b.mm<0.1?'nuvem':'gota'}"/></svg>${b.rotulo}</div>`})}).bindPopup(el).addTo(balaoCamada);
   }
 }
 map.on('zoomend',mostrarBaloes);
@@ -234,7 +317,7 @@ async function climaAgora(lat,lon,nome){
     $('local').textContent=`Agora em ${nome}`;
     $('temp').textContent=`${Math.round(d.current.temperature_2m)}°C`;
     const chance=d.hourly.precipitation_probability[0];
-    $('detalhe').textContent=`${d.current.precipitation>0?'Chovendo':'Sem chuva no momento'} · 💧 ${chance??'?'}% · 💨 ${Math.round(d.current.wind_speed_10m)} km/h`;
+    $('detalhe').textContent=`${d.current.precipitation>0?'Chovendo':'Sem chuva no momento'} · Chance de chuva ${chance??'?'}% · Vento ${Math.round(d.current.wind_speed_10m)} km/h`;
     $('temp').hidden=$('detalhe').hidden=false;
   }catch(e){$('local').textContent='Não consegui ver o clima agora.'}
 }
@@ -266,6 +349,7 @@ function mostrarRotas(){
       }
       const d=new Date();
       $('hora').value=new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
+      mostrarData();
       $('f').requestSubmit();
     };
     return bt;
@@ -291,7 +375,7 @@ $('gps').onclick=()=>{
 // tema claro/escuro, lembrado neste aparelho
 function tema(escuro){
   document.body.classList.toggle('escuro',escuro);
-  for(const b of document.querySelectorAll('.tema'))b.textContent=escuro?'☀️':'🌙';
+  for(const b of document.querySelectorAll('.tema'))b.querySelector('use').setAttribute('href',escuro?'#i-sol':'#i-lua');
   document.querySelector('meta[name=theme-color]').content=escuro?'#10141f':'#eef2f8';
 }
 let escuro=window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -301,9 +385,17 @@ for(const b of document.querySelectorAll('.tema'))b.onclick=()=>{
   escuro=!escuro;tema(escuro);
   try{localStorage.setItem('tema',escuro?'escuro':'claro')}catch(e){}
 };
+// mostra a data por extenso; o campo nativo continua por cima, invisível
+function mostrarData(){
+  const v=$('hora').value;
+  $('quando').textContent=v?new Date(v).toLocaleString('pt-BR',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'Agora';
+}
+$('hora').oninput=$('hora').onchange=mostrarData;
+$('hora').onclick=()=>{try{$('hora').showPicker()}catch(e){}};
 // saída padrão: agora
 const agora=new Date();
 $('hora').value=new Date(agora-agora.getTimezoneOffset()*60000).toISOString().slice(0,16);
+mostrarData();
 </script>
 </body>
 </html>
