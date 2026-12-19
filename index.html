@@ -74,6 +74,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ciano);outline-
 .rotulo{justify-self:start}
 .campo{position:relative;display:block;color:var(--fraco)}
 .campo>.ic{position:absolute;left:14px;top:14px;pointer-events:none}
+.sug{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;margin:0;padding:4px;list-style:none;background:var(--card);border:1px solid var(--borda);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-height:260px;overflow:auto}
+.sug[hidden]{display:none}
+.sug li{padding:11px 12px;border-radius:10px;color:var(--texto);font-size:15px;cursor:pointer}
+.sug li small{color:var(--fraco);margin-left:4px}
+.sug li:active,.sug li.sel{background:rgba(34,211,238,.15)}
 .campo>.ic.fim{left:auto;right:14px}
 .campo input{padding-left:44px;color:var(--texto)}
 .data input{padding-right:40px;font-weight:700;text-align:left}
@@ -241,12 +246,11 @@ select{font:inherit;font-size:15px;color:var(--texto);background:var(--card);bor
 <h2>Planejar Rota</h2>
 <div class="seg " role="group" aria-label="Veículo"><button type="button" class="veic" data-v="moto" aria-pressed="true"><svg class="ic " aria-hidden="true"><use href="#i-moto"/></svg> Moto</button><button type="button" class="veic" data-v="carro" aria-pressed="false"><svg class="ic " aria-hidden="true"><use href="#i-carro"/></svg> Carro</button></div>
 <div class="trajeto">
-<label><span class="rotulo">Origem</span><span class="campo"><svg class="ic " aria-hidden="true"><use href="#i-lupa"/></svg><input id="de" placeholder="Cidade de saída" list="cidades" autocomplete="off" required></span></label>
+<label><span class="rotulo">Origem</span><span class="campo"><svg class="ic " aria-hidden="true"><use href="#i-lupa"/></svg><input id="de" placeholder="Cidade de saída" autocomplete="off" autocapitalize="words" role="combobox" aria-expanded="false" aria-controls="sug-de" required><ul class="sug" id="sug-de" role="listbox" hidden></ul></span></label>
 <button type="button" id="gps"><svg class="ic acao" aria-hidden="true"><use href="#i-nav"/></svg> Usar minha localização</button>
-<label><span class="rotulo">Destino</span><span class="campo"><svg class="ic " aria-hidden="true"><use href="#i-pin"/></svg><input id="para" placeholder="Cidade de chegada" list="cidades" autocomplete="off" required></span></label>
+<label><span class="rotulo">Destino</span><span class="campo"><svg class="ic " aria-hidden="true"><use href="#i-pin"/></svg><input id="para" placeholder="Cidade de chegada" autocomplete="off" autocapitalize="words" role="combobox" aria-expanded="false" aria-controls="sug-para" required><ul class="sug" id="sug-para" role="listbox" hidden></ul></span></label>
 </div>
 <label>Data e horário da saída<span class="campo data"><svg class="ic " aria-hidden="true"><use href="#i-cal"/></svg><span id="quando" aria-hidden="true"></span><input id="hora" type="datetime-local" aria-label="Data e horário da saída"><svg class="ic fim" aria-hidden="true"><use href="#i-baixo"/></svg></span></label>
-<datalist id="cidades"></datalist>
 <button id="ir"><svg class="ic " aria-hidden="true"><use href="#i-nav"/></svg> Ver rota no mapa</button>
 </form>
 <div id="aviso"></div>
@@ -317,31 +321,73 @@ function sunPos(lat,lon,t){
 // ---------- estado ----------
 let R=null,veiculo='moto',paradas=[],postos=[],postosOn=true;
 try{veiculo=localStorage.getItem('veiculo')==='carro'?'carro':'moto'}catch(e){}
-// sugestões enquanto digita; guarda a cidade exata de cada opção
+// ---------- cidades: hífen, sugestões e acentos ----------
 const achadas=new Map();
-let espera;
-for(const id of ['de','para'])$(id).oninput=()=>{
-  clearTimeout(espera);
-  const t=$(id).value.trim();
-  if(t.length<3||achadas.has(t))return;
-  espera=setTimeout(async()=>{
-    try{
-      const d=await json('https://geocoding-api.open-meteo.com/v1/search?count=8&language=pt&countryCode=BR&name='+encodeURIComponent(t));
-      if($(id).value.trim()!==t)return;
-      $('cidades').replaceChildren(...(d.results||[]).map(x=>{
-        const o=document.createElement('option');
-        o.value=x.admin1?`${x.name}, ${x.admin1}`:x.name;
-        achadas.set(o.value,x);
-        return o;
-      }));
-    }catch(e){}
-  },300);
-};
+const UFS={AC:'Acre',AL:'Alagoas',AP:'Amapá',AM:'Amazonas',BA:'Bahia',CE:'Ceará',DF:'Distrito Federal',ES:'Espírito Santo',GO:'Goiás',MA:'Maranhão',MT:'Mato Grosso',MS:'Mato Grosso do Sul',MG:'Minas Gerais',PA:'Pará',PB:'Paraíba',PR:'Paraná',PE:'Pernambuco',PI:'Piauí',RJ:'Rio de Janeiro',RN:'Rio Grande do Norte',RS:'Rio Grande do Sul',RO:'Rondônia',RR:'Roraima',SC:'Santa Catarina',SP:'São Paulo',SE:'Sergipe',TO:'Tocantins'};
+const sem=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+// "Urânia-SP" / "Urânia - sp" -> "Urânia, SP"
+function normalizaCidade(t){
+  t=t.trim().replace(/\s+/g,' ');
+  const m=t.match(/^(.+?)\s*[-–—]\s*([A-Za-z]{2})$/);
+  return m&&UFS[m[2].toUpperCase()]?`${m[1].trim()}, ${m[2].toUpperCase()}`:t;
+}
+function partes(t){
+  t=normalizaCidade(t);
+  const [nome,...r]=t.split(',');let uf=r.join(',').trim();
+  if(UFS[uf.toUpperCase()])uf=UFS[uf.toUpperCase()];
+  return {nome:nome.trim(),estado:uf};
+}
+async function buscaCidades(t,n=8){
+  const {nome,estado}=partes(t);
+  const d=await json('https://geocoding-api.open-meteo.com/v1/search?language=pt&countryCode=BR&count='+(estado?20:n)+'&name='+encodeURIComponent(nome));
+  let l=d.results||[];
+  if(estado)l=l.filter(x=>sem(x.admin1||'')===sem(estado)||sem(x.admin1||'').startsWith(sem(estado)));
+  return l.slice(0,n).map(x=>comAcento(x,nome));
+}
+// se a API devolver o nome sem acento e a pessoa digitou com acento, mantém o digitado
+function comAcento(x,digitado){
+  if(digitado&&sem(x.name)===sem(digitado)&&x.name!==digitado&&/[^\u0000-\u007f]/.test(digitado)&&!/[^\u0000-\u007f]/.test(x.name)){
+    const nome=digitado.toLowerCase().split(' ').map((p,k)=>k&&['de','do','da','dos','das'].includes(p)?p:p.charAt(0).toUpperCase()+p.slice(1)).join(' ');
+    return {...x,name:nome};
+  }
+  return x;
+}
+const rotuloCidade=x=>x.admin1?`${x.name}, ${x.admin1}`:x.name;
+function ligaAutocomplete(id){
+  const inp=$(id),ul=$('sug-'+id);let espera,ult=0;
+  const fecha=()=>{ul.hidden=true;inp.setAttribute('aria-expanded','false')};
+  inp.addEventListener('input',()=>{
+    clearTimeout(espera);
+    const t=inp.value.trim();
+    if(t.length<3||achadas.has(t)){fecha();return}
+    espera=setTimeout(async()=>{
+      const n=++ult;
+      try{
+        const l=await buscaCidades(t);
+        if(n!==ult||inp.value.trim()!==t)return;
+        ul.replaceChildren(...l.map(x=>{
+          const li=document.createElement('li');li.setAttribute('role','option');
+          li.textContent=x.name;
+          if(x.admin1){const sm=document.createElement('small');sm.textContent=x.admin1;li.append(sm)}
+          li.addEventListener('pointerdown',ev=>{ev.preventDefault();const r=rotuloCidade(x);achadas.set(r,x);inp.value=r;fecha()});
+          return li;
+        }));
+        ul.hidden=!l.length;inp.setAttribute('aria-expanded',String(!!l.length));
+      }catch(e){fecha()}
+    },300);
+  });
+  inp.addEventListener('blur',()=>setTimeout(fecha,150));
+  inp.addEventListener('keydown',ev=>{if(ev.key==='Escape')fecha()});
+}
+ligaAutocomplete('de');ligaAutocomplete('para');
 async function cidade(nome){
-  if(achadas.has(nome.trim()))return achadas.get(nome.trim());
-  const d=await json('https://geocoding-api.open-meteo.com/v1/search?count=1&language=pt&countryCode=BR&name='+encodeURIComponent(nome.split(',')[0].trim()));
-  if(!d.results)throw new Error('cidade não encontrada: '+nome);
-  return d.results[0];
+  nome=nome.trim();
+  if(achadas.has(nome))return achadas.get(nome);
+  nome=normalizaCidade(nome);
+  if(achadas.has(nome))return achadas.get(nome);
+  const l=await buscaCidades(nome,1);
+  if(!l.length)throw new Error('cidade não encontrada: '+nome);
+  return l[0];
 }
 // ---------- tempo, previsão e nota ----------
 // horário em que se passa pelo ponto a m metros da saída (paradas anteriores empurram o resto)
@@ -599,8 +645,11 @@ function adicionarParada(o,min=15){
 }
 function sugestoesParada(){
   const intervalo=(veiculo==='carro'?150:105)*60,out=[];
-  for(let k=1;k*intervalo<R.dur-1800;k++){
-    const alvo=R.total*(k*intervalo/R.dur);
+  for(let k=1;k*intervalo<R.dur;k++){
+    let t=k*intervalo;
+    // sobra pouco depois da pausa: se for a primeira, coloca no meio da viagem
+    if(t>R.dur-900){if(k===1)t=R.dur*0.5;else break}
+    const alvo=R.total*(t/R.dur);
     if(paradas.some(p=>Math.abs(p.m-alvo)<25000))continue;
     let s=null,melhor=Infinity;
     for(const x of postos){const d=Math.abs(x.m-alvo);if(d<melhor&&d<=20000){melhor=d;s=x}}
@@ -634,7 +683,7 @@ function mostrarParadas(){
   const dica=document.createElement('div');dica.className='rodape';
   dica.textContent=`Pausa sugerida a cada ~${veiculo==='carro'?'2 h 30':'1 h 45'} de ${veiculo==='carro'?'direção':'pilotagem'}. Só entram postos do lado direito da via.`;
   sg.append(dica);
-  if(!sug.length)item(sg,'alerta','Sem pausas necessárias','A viagem é curta o bastante para seguir direto.');
+  if(!sug.length)item(sg,'alerta','Sem pausas necessárias',`A viagem (${durTxt(R.dur)}) é mais curta que o intervalo de ${veiculo==='carro'?'2 h 30':'1 h 45'}. Dá para seguir direto.`);
   for(const s of sug){
     const linha=document.createElement('div');linha.className='linhaP';
     const txt=document.createElement('div'),b=document.createElement('b'),sp=document.createElement('span');
@@ -677,6 +726,33 @@ function popupPosto(s){
   el.append(botao('Planejar parada aqui',()=>{map.closePopup();adicionarParada(s,15)}));
   return el;
 }
+// Overpass com nova tentativa automática (429/5xx/rede), alternando entre dois servidores
+const OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
+async function overpass(q){
+  const esperas=window.ESPERAS_POSTOS||[4,8,16];
+  let status=0,ultimo=null;
+  for(let t=0;t<=esperas.length;t++){
+    let ra=0;
+    const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),30000);
+    try{
+      const r=await fetch(OVERPASS[t%OVERPASS.length],{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q),signal:ctl.signal});
+      clearTimeout(to);
+      if(r.ok)return await r.json();
+      status=r.status;ra=+r.headers.get('Retry-After')||0;
+      if(![429,502,503,504].includes(status))throw new Error('serviço de postos respondeu erro '+status);
+    }catch(e){
+      clearTimeout(to);
+      if(e.fatal||/^serviço de postos/.test(e.message))throw e;
+      status=status||0;ultimo=e;
+    }
+    if(t===esperas.length)break;
+    const seg=Math.min(30,Math.max(esperas[t],ra));
+    say(status===429||status===0?`Servidor de postos ocupado${status?` (erro ${status})`:''}. Tentando de novo em ${seg} s… (${t+1}/${esperas.length})`:`Servidor de postos instável (erro ${status}). Tentando de novo em ${seg} s… (${t+1}/${esperas.length})`);
+    await new Promise(ok=>setTimeout(ok,seg*1000));
+  }
+  if(status===429)throw new Error("O servidor de postos está sobrecarregado (erro 429). Aguarde um minuto e toque em 'Tentar de novo'.");
+  throw new Error(status?`O servidor de postos não respondeu (erro ${status}). Toque em 'Tentar de novo'.`:'Sem conexão com o servidor de postos. Toque em \'Tentar de novo\'.');
+}
 async function carregarPostos(){
   const meu=R,btn=$('postosBtn');delete btn.dataset.erro;
   btn.disabled=true;btn.querySelector('span').textContent='Buscando postos…';
@@ -687,9 +763,8 @@ async function carregarPostos(){
       const ch=P.slice(i,i+100).join(',');
       if(P.slice(i,i+100).length<2)break;
       const q=`[out:json][timeout:25];(node["amenity"="fuel"](around:300,${ch});way["amenity"="fuel"](around:300,${ch}););out center tags;`;
-      const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)});
-      if(!r.ok)throw new Error('serviço respondeu '+r.status);
-      for(const e of (await r.json()).elements){
+      const dados=await overpass(q);
+      for(const e of dados.elements){
         const lat=e.lat??e.center?.lat,lon=e.lon??e.center?.lon;
         if(lat==null||achados.has(e.type+e.id))continue;
         achados.set(e.type+e.id,{lat,lon,tags:e.tags||{}});
@@ -712,7 +787,7 @@ async function carregarPostos(){
     say(postos.length?`${postos.length} posto(s) no lado direito da via. Toque em um para ver detalhes.`:'Nenhum posto encontrado no lado direito da via.');
     if(!$('paradas').hidden)mostrarParadas();
   }catch(err){
-    if(meu===R){say('Não consegui buscar os postos agora: '+err.message);btn.dataset.erro='1'}
+    if(meu===R){say(err.message);btn.dataset.erro='1'}
   }
   if(meu===R){btn.disabled=false;rotuloPostos();if(btn.dataset.erro)btn.querySelector('span').textContent='Tentar de novo'}
 }
